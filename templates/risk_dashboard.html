@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Analysis Dashboard - ClarityVault</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #fff;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .brand-name {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-btns {
+            display: flex;
+            gap: 12px;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 10px 20px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+        }
+
+        .control-bar {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            gap: 16px;
+            align-items: end;
+            margin-bottom: 32px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .language-select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .language-select option {
+            background: #1a1a2e;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading-section {
+            text-align: center;
+            padding: 60px;
+            display: none;
+        }
+
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 16px;
+            border: 4px solid rgba(239, 68, 68, 0.2);
+            border-top-color: #ef4444;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.visible {
+            display: block;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .stat-value.high {
+            color: #ef4444;
+        }
+
+        .stat-value.medium {
+            color: #f59e0b;
+        }
+
+        .stat-value.low {
+            color: #22c55e;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .chart-container {
+            height: 250px;
+            position: relative;
+        }
+
+        .summary-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .summary-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #667eea;
+        }
+
+        .summary-text {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.7;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .clauses-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .clause-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+        }
+
+        .clause-card.high {
+            border-left-color: #ef4444;
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .clause-card.medium {
+            border-left-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .clause-card.low {
+            border-left-color: #22c55e;
+            background: rgba(34, 197, 94, 0.05);
+        }
+
+        .clause-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .clause-category {
+            font-size: 13px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .clause-score {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .clause-score.high {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .clause-score.medium {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .clause-score.low {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .clause-text {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.85);
+            line-height: 1.6;
+            margin-bottom: 12px;
+            font-style: italic;
+        }
+
+        .clause-explanation {
+            display: flex;
+            align-items: start;
+            gap: 8px;
+            background: rgba(239, 68, 68, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .clause-explanation-icon {
+            color: #ef4444;
+        }
+
+        .clause-explanation-text {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .recommendations-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .rec-item {
+            display: flex;
+            align-items: start;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .rec-item:last-child {
+            border-bottom: none;
+        }
+
+        .rec-icon {
+            color: #10b981;
+            font-size: 16px;
+        }
+
+        .rec-text {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+
+        @media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .counter-offer-btn {
+            margin-top: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 10px 22px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .counter-offer-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .counter-offer-btn:hover::before {
+            left: 100%;
+        }
+
+        .counter-offer-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.5);
+            cursor: pointer;
+        }
+
+        .counter-offer-btn:active:not(:disabled) {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        .counter-offer-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .counter-offer-btn.loading {
+            color: transparent;
+            pointer-events: none;
+        }
+
+        .counter-offer-btn.loading::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .co-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .co-modal.visible {
+            display: flex;
+        }
+
+        @keyframes coFadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes coSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .co-modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 16px;
+            max-width: 520px;
+            width: 100%;
+            max-height: 70vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(102, 126, 234, 0.1);
+            animation: coSlideUp 0.3s ease;
+        }
+
+        .co-modal-header {
+            padding: 20px 24px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .co-modal-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #a5b4fc;
+        }
+
+        .co-modal-close {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .co-modal-close:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        .co-modal-body {
+            padding: 20px 24px;
+        }
+
+        .co-subject {
+            font-size: 14px;
+            font-weight: 600;
+            color: #f59e0b;
+            margin-bottom: 14px;
+            padding: 10px 14px;
+            background: rgba(245, 158, 11, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid #f59e0b;
+        }
+
+        .co-letter {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 16px;
+            white-space: pre-wrap;
+            font-size: 13px;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .co-alt-clause {
+            background: rgba(16, 185, 129, 0.08);
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 14px;
+            border-left: 3px solid #10b981;
+        }
+
+        .co-alt-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #10b981;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .co-alt-text {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+            font-style: italic;
+        }
+
+        .co-key-points {
+            margin-bottom: 16px;
+        }
+
+        .co-kp-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #667eea;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .co-kp-item {
+            display: flex;
+            align-items: start;
+            gap: 8px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            padding: 4px 0;
+        }
+
+        .co-modal-actions {
+            padding: 14px 24px 20px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .co-copy-btn {
+            flex: 1;
+            padding: 10px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .co-copy-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .co-close-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .co-close-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* ===== Legality Check Styles ===== */
+        .legality-section {
+            margin-top: 40px;
+            border-top: 2px solid rgba(255, 255, 255, 0.08);
+            padding-top: 32px;
+        }
+
+        .legality-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .legality-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .legality-btn {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legality-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .legality-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .legality-loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .legality-loading .loading-spinner {
+            margin: 0 auto 12px;
+        }
+
+        .legality-results {
+            display: none;
+        }
+
+        .legality-results.visible {
+            display: block;
+        }
+
+        .legality-stats {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .legality-stat {
+            flex: 1;
+            min-width: 120px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .legality-stat-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .legality-stat-value.violations {
+            color: #ef4444;
+        }
+
+        .legality-stat-value.compliant {
+            color: #22c55e;
+        }
+
+        .legality-stat-value.na {
+            color: #94a3b8;
+        }
+
+        .legality-stat-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 4px;
+        }
+
+        .law-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .law-badge.violation {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .law-badge.compliant {
+            background: rgba(34, 197, 94, 0.1);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .violation-card {
+            background: rgba(239, 68, 68, 0.06);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-left: 4px solid #ef4444;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 14px;
+        }
+
+        .violation-card.medium {
+            background: rgba(245, 158, 11, 0.06);
+            border-color: rgba(245, 158, 11, 0.2);
+            border-left-color: #f59e0b;
+        }
+
+        .violation-card.low {
+            background: rgba(59, 130, 246, 0.06);
+            border-color: rgba(59, 130, 246, 0.2);
+            border-left-color: #3b82f6;
+        }
+
+        .violation-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .violation-rule {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .violation-severity {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        .violation-severity.high {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        .violation-severity.medium {
+            background: #f59e0b;
+            color: #000;
+        }
+
+        .violation-severity.low {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .violation-law {
+            font-size: 12px;
+            color: #fbbf24;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .violation-clause {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 10px;
+            font-style: italic;
+            border-left: 3px solid rgba(239, 68, 68, 0.5);
+        }
+
+        .violation-explanation {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .violation-recommendation {
+            font-size: 13px;
+            color: #22c55e;
+            display: flex;
+            align-items: start;
+            gap: 6px;
+        }
+
+        .compliant-card {
+            background: rgba(34, 197, 94, 0.06);
+            border: 1px solid rgba(34, 197, 94, 0.15);
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .compliant-icon {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .compliant-info {
+            flex: 1;
+        }
+
+        .compliant-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #86efac;
+        }
+
+        .compliant-law {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .compliant-note {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        @media (max-width: 600px) {
+            .header {
+                flex-direction: column;
+                gap: 16px;
+                padding: 16px;
+                position: relative;
+            }
+
+            .nav-btns {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .nav-btn {
+                flex: 1;
+                text-align: center;
+                padding: 10px;
+            }
+
+            .container {
+                padding: 24px 16px;
+            }
+
+            .control-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .control-group {
+                width: 100%;
+            }
+
+            .analyze-btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .co-modal-content {
+                max-width: 95%;
+                max-height: 80vh;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="logo-section">
+            <div class="logo"><svg viewBox="0 0 24 24" fill="currentColor">
+                    <path
+                        d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z" />
+                </svg></div>
+            <span class="brand-name">ClarityVault</span>
+        </div>
+        <div class="nav-btns">
+            <a href="/viewer-auth/{{ doc_id }}" class="nav-btn">📄 Document</a>
+            <a href="/chat/{{ doc_id }}" class="nav-btn">💬 Chat</a>
+            <a href="/comparison/{{ doc_id }}" class="nav-btn">📊 Compare</a>
+            <a href="/dashboard" class="nav-btn">📁 Dashboard</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">⚠️ Risk Analysis Dashboard</h1>
+            <p class="page-subtitle">Deep analysis of risky clauses and potential issues in your document</p>
+        </div>
+
+        <div class="control-bar">
+            <div class="control-group">
+                <label class="control-label">Language</label>
+                <select class="language-select" id="languageSelect">
+                    <option value="English">English</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Spanish">Spanish</option>
+                </select>
+            </div>
+            <button class="analyze-btn" id="analyzeBtn">🔍 Analyze Risks</button>
+        </div>
+
+        <div id="loadingSection" class="loading-section">
+            <div class="loading-spinner"></div>
+            <p>Analyzing document for risks...</p>
+        </div>
+
+        <div class="results" id="results">
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Overall Risk</div>
+                    <div class="stat-value" id="overallRisk">0/100</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">High Risk</div>
+                    <div class="stat-value high" id="highRisk">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Medium Risk</div>
+                    <div class="stat-value medium" id="mediumRisk">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Low Risk</div>
+                    <div class="stat-value low" id="lowRisk">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Clauses</div>
+                    <div class="stat-value" id="totalClauses">0</div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title">Risk Distribution</div>
+                    <div class="chart-container"><canvas id="riskPieChart"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">Clauses by Category</div>
+                    <div class="chart-container"><canvas id="categoryBarChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="summary-card">
+                <div class="summary-title">📋 Analysis Summary</div>
+                <p class="summary-text" id="summaryText"></p>
+            </div>
+
+            <!-- Risky Clauses -->
+            <h2 class="section-title">📛 Risky Clauses Detected</h2>
+            <div class="clauses-list" id="clausesList"></div>
+
+            <!-- Recommendations -->
+            <h2 class="section-title" style="margin-top: 32px;">✅ Recommendations</h2>
+            <div class="recommendations-card" id="recommendationsCard"></div>
+
+            <!-- Legality Check Section -->
+            <div class="legality-section">
+                <div class="legality-header">
+                    <h2 class="legality-title">⚖️ Legality Check (Audit Lens)</h2>
+                    <button class="legality-btn" id="legalityBtn" onclick="runLegalityCheck()">🔎 Run Legality
+                        Check</button>
+                </div>
+                <div id="legalityLoading" class="legality-loading">
+                    <div class="loading-spinner"></div>
+                    <p>Checking against Indian laws...</p>
+                </div>
+                <div id="legalityResults" class="legality-results">
+                    <div id="legalityStats" class="legality-stats"></div>
+                    <div id="legalitySummary" class="summary-card" style="display:none;"></div>
+                    <h3 class="section-title" id="violationsTitle" style="display:none;">🚨 Legal Violations Found</h3>
+                    <div id="violationsList"></div>
+                    <h3 class="section-title" id="compliantTitle" style="display:none; margin-top: 24px;">✅ Compliant
+                        Rules</h3>
+                    <div id="compliantList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const docId = '{{ doc_id }}';
+        let pieChart = null;
+        let barChart = null;
+
+        document.getElementById('analyzeBtn').addEventListener('click', analyzeRisks);
+
+        async function analyzeRisks() {
+            const btn = document.getElementById('analyzeBtn');
+            const loading = document.getElementById('loadingSection');
+            const results = document.getElementById('results');
+            const language = document.getElementById('languageSelect').value;
+
+            btn.disabled = true;
+            loading.style.display = 'block';
+            results.classList.remove('visible');
+
+            try {
+                const response = await fetch(`/analyze-risk/${docId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target_language: language })
+                });
+                const data = await response.json();
+                loading.style.display = 'none';
+
+                if (data.success) {
+                    renderResults(data.analysis);
+                    results.classList.add('visible');
+                } else {
+                    alert(data.error || 'Analysis failed');
+                }
+            } catch (e) {
+                loading.style.display = 'none';
+                alert('Error analyzing document');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function renderResults(data) {
+            // Stats
+            const score = data.overall_risk_score || 0;
+            document.getElementById('overallRisk').textContent = `${score}/100`;
+            document.getElementById('overallRisk').style.color = score >= 80 ? '#ef4444' : score >= 50 ? '#f59e0b' : '#22c55e';
+
+            const breakdown = data.risk_breakdown || {};
+            document.getElementById('highRisk').textContent = breakdown.high_risk || 0;
+            document.getElementById('mediumRisk').textContent = breakdown.medium_risk || 0;
+            document.getElementById('lowRisk').textContent = breakdown.low_risk || 0;
+            document.getElementById('totalClauses').textContent = data.total_clauses_analyzed || 0;
+
+            // Summary
+            document.getElementById('summaryText').textContent = data.summary || 'No summary available';
+
+            // Pie Chart
+            const pieCtx = document.getElementById('riskPieChart').getContext('2d');
+            if (pieChart) pieChart.destroy();
+            pieChart = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['High Risk', 'Medium Risk', 'Low Risk'],
+                    datasets: [{
+                        data: [breakdown.high_risk || 0, breakdown.medium_risk || 0, breakdown.low_risk || 0],
+                        backgroundColor: ['#ef4444', '#f59e0b', '#22c55e'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#fff' } } } }
+            });
+
+            // Bar Chart
+            const categories = data.clauses_by_category || {};
+            const barCtx = document.getElementById('categoryBarChart').getContext('2d');
+            if (barChart) barChart.destroy();
+            barChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(categories),
+                    datasets: [{
+                        label: 'Count',
+                        data: Object.values(categories),
+                        backgroundColor: '#667eea'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { color: '#999' } }, x: { ticks: { color: '#999' } } }, plugins: { legend: { display: false } } }
+            });
+
+            // Risky Clauses
+            const clausesList = document.getElementById('clausesList');
+            const clauses = data.risky_clauses || [];
+            if (clauses.length > 0) {
+                clausesList.innerHTML = clauses.map(c => {
+                    const level = (c.risk_level || 'medium').toLowerCase();
+                    const clauseData = btoa(unescape(encodeURIComponent(JSON.stringify({ t: c.clause_text, c: c.category, r: c.risk_level, e: c.explanation }))));
+                    return `
+                        <div class="clause-card ${level}">
+                            <div class="clause-header">
+                                <span class="clause-category">${escapeHtml(c.category)}</span>
+                                <span class="clause-score ${level}">${c.risk_level} - ${c.risk_score}/100</span>
+                            </div>
+                            <p class="clause-text">"${escapeHtml(c.clause_text)}"</p>
+                            <div class="clause-explanation">
+                                <span class="clause-explanation-icon">⚠️</span>
+                                <span class="clause-explanation-text"><strong>Risk:</strong> ${escapeHtml(c.explanation)}</span>
+                            </div>
+                            <button class="counter-offer-btn" onclick="generateCounterOffer(this, '${clauseData}')">
+                                ✉️ Generate Counter-Offer
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                clausesList.innerHTML = '<p style="color: rgba(255,255,255,0.5);">No risky clauses detected</p>';
+            }
+
+            // Recommendations
+            const recommendations = data.recommendations || [];
+            const recCard = document.getElementById('recommendationsCard');
+            if (recommendations.length > 0) {
+                recCard.innerHTML = recommendations.map(r => `
+                    <div class="rec-item">
+                        <span class="rec-icon">✅</span>
+                        <span class="rec-text">${escapeHtml(r)}</span>
+                    </div>
+                `).join('');
+            } else {
+                recCard.innerHTML = '<p style="color: rgba(255,255,255,0.5);">No recommendations</p>';
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        async function generateCounterOffer(btn, encodedData) {
+            const data = JSON.parse(decodeURIComponent(escape(atob(encodedData))));
+            const language = document.getElementById('languageSelect').value;
+
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(`/generate-counter-offer/${docId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        clause_text: data.t,
+                        category: data.c,
+                        risk_level: data.r,
+                        explanation: data.e,
+                        target_language: language
+                    })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    showCounterOfferModal(result.counter_offer);
+                } else {
+                    alert(result.error || 'Failed to generate counter-offer');
+                }
+            } catch (e) {
+                alert('Network error. Please try again.');
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+
+        function showCounterOfferModal(co) {
+            let modal = document.getElementById('counterOfferModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'counterOfferModal';
+                modal.className = 'co-modal';
+                document.body.appendChild(modal);
+            }
+
+            const kpHtml = (co.key_points || []).map(p => `<div class="co-kp-item"><span>•</span><span>${escapeHtml(p)}</span></div>`).join('');
+
+            modal.innerHTML = `
+                <div class="co-modal-content">
+                    <div class="co-modal-header">
+                        <span class="co-modal-title">✉️ Counter-Offer Letter</span>
+                        <button class="co-modal-close" onclick="closeCounterOfferModal()">×</button>
+                    </div>
+                    <div class="co-modal-body">
+                        <div class="co-subject">📌 ${escapeHtml(co.subject)}</div>
+                        <div class="co-letter" id="coLetterBody">${escapeHtml(co.letter_body)}</div>
+                        ${co.suggested_alternative ? `
+                            <div class="co-alt-clause">
+                                <div class="co-alt-label">✏️ Suggested Alternative Clause</div>
+                                <div class="co-alt-text">${escapeHtml(co.suggested_alternative)}</div>
+                            </div>
+                        ` : ''}
+                        ${kpHtml ? `
+                            <div class="co-key-points">
+                                <div class="co-kp-label">💡 Key Negotiation Points</div>
+                                ${kpHtml}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="co-modal-actions">
+                        <button class="co-copy-btn" onclick="copyCounterOffer()">📋 Copy Letter to Clipboard</button>
+                        <button class="co-close-btn" onclick="closeCounterOfferModal()">Close</button>
+                    </div>
+                </div>
+            `;
+            modal.classList.add('visible');
+        }
+
+        function closeCounterOfferModal() {
+            const modal = document.getElementById('counterOfferModal');
+            if (modal) modal.classList.remove('visible');
+        }
+
+        function copyCounterOffer() {
+            const letterBody = document.getElementById('coLetterBody');
+            if (letterBody) {
+                navigator.clipboard.writeText(letterBody.textContent).then(() => {
+                    const btn = document.querySelector('.co-copy-btn');
+                    btn.textContent = '✅ Copied!';
+                    setTimeout(() => btn.textContent = '📋 Copy Letter to Clipboard', 2000);
+                });
+            }
+        }
+        // ===== Legality Check =====
+        async function runLegalityCheck() {
+            const btn = document.getElementById('legalityBtn');
+            const loading = document.getElementById('legalityLoading');
+            const resultsDiv = document.getElementById('legalityResults');
+            const language = document.getElementById('languageSelect').value;
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Checking...';
+            loading.style.display = 'block';
+            resultsDiv.classList.remove('visible');
+
+            try {
+                const response = await fetch(`/legality-check/${docId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target_language: language })
+                });
+                const data = await response.json();
+                loading.style.display = 'none';
+
+                if (data.success) {
+                    renderLegalityResults(data.legality, data.document_type);
+                    resultsDiv.classList.add('visible');
+                } else {
+                    alert(data.error || 'Legality check failed');
+                }
+            } catch (e) {
+                loading.style.display = 'none';
+                alert('Error running legality check');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔎 Run Legality Check';
+            }
+        }
+
+        function renderLegalityResults(data, docType) {
+            const violations = data.violations || [];
+            const compliant = data.compliant_rules || [];
+            const na = data.not_applicable || [];
+            const catLabel = data.category_label || 'General';
+            const catIcon = data.category_icon || '📄';
+
+            // Stats
+            document.getElementById('legalityStats').innerHTML = `
+                <div class="legality-stat">
+                    <div class="legality-stat-value violations">${violations.length}</div>
+                    <div class="legality-stat-label">Violations</div>
+                </div>
+                <div class="legality-stat">
+                    <div class="legality-stat-value compliant">${compliant.length}</div>
+                    <div class="legality-stat-label">Compliant</div>
+                </div>
+                <div class="legality-stat">
+                    <div class="legality-stat-value na">${na.length}</div>
+                    <div class="legality-stat-label">Not Applicable</div>
+                </div>
+                <div class="legality-stat">
+                    <div class="legality-stat-value" style="color:#a5b4fc;">${data.total_rules_checked || 0}</div>
+                    <div class="legality-stat-label">Rules Checked</div>
+                </div>
+            `;
+
+            // Summary
+            if (data.summary) {
+                const summaryEl = document.getElementById('legalitySummary');
+                summaryEl.style.display = 'block';
+                summaryEl.innerHTML = `
+                    <div class="summary-title">${catIcon} ${catLabel} — Audit Summary</div>
+                    <p class="summary-text">${escapeHtml(data.summary)}</p>
+                `;
+            }
+
+            // Violations
+            const violTitle = document.getElementById('violationsTitle');
+            const violList = document.getElementById('violationsList');
+            if (violations.length > 0) {
+                violTitle.style.display = 'block';
+                violList.innerHTML = violations.map(v => {
+                    const sev = (v.severity || 'HIGH').toLowerCase();
+                    const lawLabel = getLawLabel(catLabel, v.rule_name);
+                    return `
+                        <div class="violation-card ${sev}">
+                            <div class="violation-top">
+                                <span class="violation-rule">${lawLabel}</span>
+                                <span class="violation-severity ${sev}">${v.severity || 'HIGH'}</span>
+                            </div>
+                            <div class="violation-law">📜 ${escapeHtml(v.law_source)}</div>
+                            ${v.clause_found ? `<div class="violation-clause">"${escapeHtml(v.clause_found)}"</div>` : ''}
+                            <div class="violation-explanation">${escapeHtml(v.explanation)}</div>
+                            ${v.recommendation ? `<div class="violation-recommendation"><span>💡</span><span>${escapeHtml(v.recommendation)}</span></div>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                violTitle.style.display = 'block';
+                violList.innerHTML = '<p style="color: #22c55e; padding: 16px;">✅ No legal violations detected! Your document appears compliant.</p>';
+            }
+
+            // Compliant rules
+            const compTitle = document.getElementById('compliantTitle');
+            const compList = document.getElementById('compliantList');
+            if (compliant.length > 0) {
+                compTitle.style.display = 'block';
+                compList.innerHTML = compliant.map(c => `
+                    <div class="compliant-card">
+                        <span class="compliant-icon">✅</span>
+                        <div class="compliant-info">
+                            <div class="compliant-name">${escapeHtml(c.rule_name)}</div>
+                            <div class="compliant-law">${escapeHtml(c.law_source)}</div>
+                        </div>
+                        <div class="compliant-note">${escapeHtml(c.note || '')}</div>
+                    </div>
+                `).join('');
+            } else {
+                compTitle.style.display = 'none';
+                compList.innerHTML = '';
+            }
+        }
+
+        function getLawLabel(catLabel, ruleName) {
+            const labelMap = {
+                'RBI / Banking Law': '⚠️ RBI Violation:',
+                'Labor Law': '⚠️ Labor Law Alert:',
+                'Tenancy Law': '⚠️ Tenancy Law Alert:',
+                'IRDAI Regulation': '⚠️ IRDAI Violation:',
+                'Contract Law': '⚠️ Contract Law Alert:'
+            };
+            const prefix = labelMap[catLabel] || '⚠️ Legal Alert:';
+            return `${prefix} ${ruleName}`;
+        }
+    </script>
+</body>
+
+</html>
